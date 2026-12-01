@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Centerland defence economics in 3D</title>
+<style>
+:root{--bg:#EDF1F3;--panel:#FFFFFF;--fg:#14222E;--mute:#5B6B78;--line:#CBD5DB;--teal:#1F8A84;--loss:#B5473F;--brass:#A9791A;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1B26;--panel:#16283A;--fg:#E6EBEE;--mute:#9AABB8;--line:#2A4054;--teal:#3FB8AF;--loss:#E0766C;--brass:#D6A93A}}
+:root[data-theme="dark"]{--bg:#0F1B26;--panel:#16283A;--fg:#E6EBEE;--mute:#9AABB8;--line:#2A4054;--teal:#3FB8AF;--loss:#E0766C;--brass:#D6A93A}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:20px 24px 8px}
+h1{font:600 26px/1.15 Georgia,"Iowan Old Style",serif;margin:0 0 4px;letter-spacing:-.01em}
+header p{margin:0;color:var(--mute);max-width:70ch}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1px;background:var(--line);margin:12px 24px;border:1px solid var(--line)}
+.kpi{background:var(--panel);padding:10px 12px}
+.kpi b{display:block;font:600 22px Georgia,serif}.kpi span{color:var(--mute);font-size:12px}
+.wrap{display:grid;grid-template-columns:290px 1fr;gap:16px;padding:0 24px 24px}
+aside{background:var(--panel);border:1px solid var(--line);padding:14px;align-self:start}
+aside label{display:flex;justify-content:space-between;font-weight:600;margin-top:12px}
+aside output{font-weight:400;color:var(--brass)}
+input[type=range]{width:100%;accent-color:var(--teal)}
+select,button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);padding:6px 8px}
+select{width:100%}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.stage{position:relative;background:var(--panel);border:1px solid var(--line);min-height:420px}
+#cv{display:block;width:100%;height:480px;touch-action:none;cursor:grab}
+#tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);padding:6px 9px;font-size:12px;white-space:pre;display:none}
+.tabs{position:absolute;top:10px;left:10px;display:flex;gap:6px}
+.hint{position:absolute;bottom:8px;right:12px;color:var(--mute);font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:12px}
+th,td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600}
+.neg{color:var(--loss)}
+@media(max-width:820px){.wrap{grid-template-columns:1fr;padding:0 12px 16px}.kpis{margin:12px}header{padding:16px 12px 4px}#cv{height:380px}}
+</style></head><body>
+<header><h1>Centerland defence economics in 3D</h1>
+<p>Move the sliders to test how war risk, diplomacy timing, cost overruns and defence effectiveness change the five-year return. Drag the scene to rotate; scroll or pinch to zoom.</p></header>
+<div class="kpis" aria-live="polite">
+<div class="kpi"><b id="k1"></b><span>Net public outlay</span></div>
+<div class="kpi"><b id="k2"></b><span>Expected losses prevented</span></div>
+<div class="kpi"><b id="k3"></b><span>Net economic benefit</span></div>
+<div class="kpi"><b id="k4"></b><span>Benefit-cost ratio</span></div>
+<div class="kpi"><b id="k5"></b><span>Break-even war risk (vs base)</span></div>
+<div class="kpi"><b id="k6"></b><span>Healthcare reserve drawdown</span></div></div>
+<div class="wrap">
+<aside>
+<div class="row" style="margin-top:0"><button data-p="0.1">Dovish</button><button data-p="1">Base case</button><button data-p="1.2">Hawkish</button><button id="rst">Reset all</button></div>
+<label for="scale">War risk vs base case <output id="o_scale"></output></label><input id="scale" type="range" min="0.1" max="2" step="0.05" value="1">
+<label for="hub">Diplomatic hub year ($1.0B)</label>
+<select id="hub"><option value="0">No hub</option><option>2027</option><option>2028</option><option selected>2029</option><option>2030</option><option>2031</option></select>
+<label for="cut">Hub cuts war risk by <output id="o_cut"></output></label><input id="cut" type="range" min="0.05" max="0.3" step="0.01" value="0.15">
+<label for="eff">Defence effectiveness achieved <output id="o_eff"></output></label><input id="eff" type="range" min="0.5" max="1" step="0.05" value="1">
+<label for="ovr">Hardware cost overrun <output id="o_ovr"></output></label><input id="ovr" type="range" min="0" max="0.4" step="0.05" value="0">
+<label for="disc">Discount rate (0% = appendix basis) <output id="o_disc"></output></label><input id="disc" type="range" min="0" max="0.08" step="0.005" value="0">
+<p style="color:var(--mute);font-size:12px;margin:14px 0 0">Source: Bartley &amp; Associates appendix. Damage per war: $19.86B unprotected, $9.09B protected. Hardware $5.1B upfront with a 10% instalment fee, $480M a year to run, $325M a year refinery offset.</p>
+</aside>
+<section><div class="stage"><canvas id="cv" role="img" aria-label="3D chart of expected war losses and defence outlays"></canvas>
+<div class="tabs"><button id="v1" aria-pressed="true">Year by year</button><button id="v2" aria-pressed="false">Return surface</button></div>
+<div id="tip"></div><div class="hint" id="hint"></div></div>
+<table><thead><tr><th>Year</th><th>War probability</th><th>Loss, no spend</th><th>Loss, with plan</th><th>Net outlay</th><th>Budget surplus</th></tr></thead><tbody id="tb"></tbody></table></section>
+</div>
+<script>
+const Y=[2027,2028,2029,2030,2031],PB=[.05,.2,.5,.35,.2],DU=19860,DP=9090,UP=5100,FEE=.1,OPX=480,OFF=325,HUB=1000,BUD=1500;
+const D={scale:1,hub:2029,cut:.15,eff:1,ovr:0,disc:0};let st={...D},view=1;
+const $=id=>document.getElementById(id),m=v=>(v<0?"-":"")+"$"+Math.round(Math.abs(v)).toLocaleString("en-US")+"M";
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function calc(o){o={...st,...o};const dp=DU-(DU-DP)*o.eff;const r={y:[],eu:0,ep:0,out:0,dd:0,sur:0};
+Y.forEach((yr,i)=>{const pb=Math.min(1,o.scale*PB[i]),f=o.hub==yr?1:0,pe=pb*(1-f*o.cut),df=1/Math.pow(1+o.disc,i+1);
+const cash=(UP*(1+FEE)/5+OPX)*(1+o.ovr)+HUB*f-OFF,s=BUD-cash,eu=pb*DU*df,ep=pe*dp*df,out=cash*df;
+r.y.push({yr,pb,pe,eu,ep,out,s});r.eu+=eu;r.ep+=ep;r.out+=out;r.dd+=Math.max(0,-s);r.sur+=s});
+r.prev=r.eu-r.ep;r.net=r.prev-r.out;r.bcr=r.out?r.prev/r.out:0;return r}
+function kpis(r){const a=calc({scale:.5}),per=a.prev/.5,be=per?r.out/per:0;
+$("k1").textContent=m(r.out);$("k2").textContent=m(r.prev);$("k3").textContent=m(r.net);$("k4").textContent=r.bcr.toFixed(2)+"x";
+$("k5").textContent=Math.round(be*100)+"%";$("k6").textContent=m(r.dd);
+$("k3").style.color=r.net<0?css("--loss"):css("--teal");$("k4").style.color=r.bcr<1?css("--loss"):css("--teal");
+$("tb").innerHTML=r.y.map(y=>`<tr><td>${y.yr}</td><td>${(y.pe*100).toFixed(1)}%</td><td>${m(y.eu)}</td><td>${m(y.ep)}</td><td>${m(y.out)}</td><td class="${y.s<0?"neg":""}">${y.s<0?"("+m(-y.s)+")":m(y.s)}</td></tr>`).join("")+
+`<tr><th>Total</th><th>${(r.y.reduce((s,y)=>s+y.pe,0)*100).toFixed(1)}%</th><th>${m(r.eu)}</th><th>${m(r.ep)}</th><th>${m(r.out)}</th><th>${m(r.sur)}</th></tr>`}
+// ---- 3D engine (canvas 2D projection; no libraries)
+const cv=$("cv"),g=cv.getContext("2d"),tip=$("tip");
+let W=0,H=0,th=.6,el=.55,zoom=1,ex=9.5,ez=3.5,pl={y:.75,x:9,z:3.2},labels=[],hits=[];
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const hexc=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)||128);
+const B=[];for(let i=0;i<165;i++)B.push({on:false,cur:[0,0,.5,0],tgt:[0,0,.5,0],col:[128,128,128],tcol:[128,128,128],info:""});
+const mk={cur:[0,0,0],tgt:[0,0,0],on:false};
+function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+function P(x,y,z){const c=Math.cos(th),s=Math.sin(th),x1=x*c-z*s,z1=x*s+z*c,ce=Math.cos(el),se=Math.sin(el),S=zoom*Math.min(W/26,H/15);return[W/2+x1*S,H*.68-(y*ce-z1*se)*S,-(z1*ce+y*se)]}
+function layout(){const c=[css("--loss"),css("--teal"),css("--brass")].map(hexc),r=calc();labels=[];
+B.forEach(b=>{b.on=false;b.tgt=[b.cur[0],b.cur[1],b.cur[2],0]});
+if(view==1){const nm=["Loss, no spend","Loss, with plan","Net outlay"];
+r.y.forEach((y,i)=>{[y.eu,y.ep,y.out].forEach((v,j)=>{const b=B[i*3+j];b.on=true;b.tgt=[(i-2)*3.2,(j-1)*1.8,1.1,Math.max(.02,v/2000)];b.tcol=c[j];
+b.info=y.yr+" · "+nm[j]+"\n"+m(v)+(j<2?"\nWar probability "+((j?y.pe:y.pb)*100).toFixed(1)+"%":"\nBudget surplus "+m(y.s))});
+labels.push({t:""+y.yr,x:(i-2)*3.2,y:0,z:3.5,a:"center"})});
+nm.forEach((n,j)=>labels.push({t:n,x:-7.6,y:0,z:(j-1)*1.8,a:"right"}));
+ex=9.5;ez=3.5;pl={y:BUD/2000,x:9,z:3.2};labels.push({t:"$1.5B budget line",x:9,y:BUD/2000+.3,z:-3.2,a:"right"});mk.on=false}
+else{for(let ix=0;ix<15;ix++)for(let iz=0;iz<11;iz++){const b=B[ix*11+iz],sc=.25+.125*ix,ef=.5+.05*iz,v=calc({scale:sc,eff:ef}).bcr;
+b.on=true;b.tgt=[(ix-7)*.85,(iz-5)*.85,.7,Math.max(.02,v*1.5)];b.tcol=v<1?c[0]:v<1.5?c[2]:c[1];
+b.info="War risk "+sc.toFixed(2)+"x base\nEffectiveness "+Math.round(ef*100)+"%\nBCR "+v.toFixed(2)}
+[.5,1,1.5,2].forEach(s=>labels.push({t:s+"x",x:((s-.25)/.125-7)*.85,y:0,z:5.2,a:"center"}));
+[50,75,100].forEach(e=>labels.push({t:e+"%",x:-7.1,y:0,z:((e/100-.5)/.05-5)*.85,a:"right"}));
+labels.push({t:"War risk vs base case →",x:0,y:0,z:6.4,a:"center"},{t:"Effectiveness",x:-7.1,y:0,z:-5.2,a:"center"},{t:"BCR = 1 (breakeven)",x:6.8,y:1.8,z:-4.6,a:"right"});
+ex=6.8;ez=4.6;pl={y:1.5,x:6.8,z:4.6};mk.on=true;
+mk.tgt=[((Math.max(.25,st.scale)-.25)/.125-7)*.85,r.bcr*1.5+.5,((st.eff-.5)/.05-5)*.85]}
+$("hint").textContent=view==1?"Hover a bar for details · drag to rotate · scroll or pinch to zoom":"Gold ball = your current settings · drag to rotate · scroll or pinch to zoom";
+kpis(r)}
+const F=[[0,1,3,2,.7],[4,5,7,6,.85],[2,3,7,6,1.12],[0,2,6,4,.6],[1,3,7,5,.8]];
+function draw(){if(cv.clientWidth!==W||cv.clientHeight!==H)size();
+const k=reduce?1:.14;B.forEach(b=>{for(let i=0;i<4;i++)b.cur[i]+=(b.tgt[i]-b.cur[i])*k;for(let i=0;i<3;i++)b.col[i]+=(b.tcol[i]-b.col[i])*k});
+for(let i=0;i<3;i++)mk.cur[i]+=(mk.tgt[i]-mk.cur[i])*k;
+g.clearRect(0,0,W,H);const fg=css("--fg");hits=[];
+g.strokeStyle=css("--line");g.lineWidth=1;g.globalAlpha=.8;g.beginPath();
+for(let i=-Math.floor(ex);i<=Math.floor(ex);i++){const a=P(i,0,-ez),b=P(i,0,ez);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}
+for(let j=-Math.floor(ez);j<=Math.floor(ez);j++){const a=P(-ex,0,j),b=P(ex,0,j);g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1])}
+g.stroke();g.globalAlpha=1;
+const vis=B.filter(b=>b.on||b.cur[3]>.03).map(b=>({b,d:P(b.cur[0],b.cur[3]/2,b.cur[1])[2]})).sort((a,c)=>c.d-a.d);
+for(const{b}of vis){const[x,z,w,h]=b.cur,hw=w/2,pts=[];for(let i=0;i<8;i++)pts.push(P(x+(i&1?hw:-hw),(i&2)?h:0,z+(i&4?hw:-hw)));
+const fs=F.map(f=>({f,d:f.slice(0,4).reduce((s,i)=>s+pts[i][2],0)})).sort((a,c)=>c.d-a.d),polys=[];
+for(const{f}of fs){g.beginPath();f.slice(0,4).forEach((i,n)=>n?g.lineTo(pts[i][0],pts[i][1]):g.moveTo(pts[i][0],pts[i][1]));g.closePath();
+g.fillStyle="rgb("+b.col.map(v=>Math.min(255,Math.round(v*f[4])))+")";g.fill();g.strokeStyle="rgba(0,0,0,.28)";g.lineWidth=.8;g.stroke();polys.push(f.slice(0,4).map(i=>pts[i]))}
+if(b.on)hits.push({b,polys})}
+const q=[P(-pl.x,pl.y,-pl.z),P(pl.x,pl.y,-pl.z),P(pl.x,pl.y,pl.z),P(-pl.x,pl.y,pl.z)];
+g.beginPath();q.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fillStyle="rgba(214,169,58,.2)";g.fill();g.strokeStyle="rgba(214,169,58,.9)";g.lineWidth=1.2;g.stroke();
+g.fillStyle=fg;g.font="600 12px system-ui,sans-serif";g.textBaseline="middle";
+for(const l of labels){const p=P(l.x,l.y,l.z);g.textAlign=l.a;g.fillText(l.t,p[0],p[1]+(l.y?0:8))}
+if(mk.on){const p=P(mk.cur[0],mk.cur[1],mk.cur[2]);g.beginPath();g.arc(p[0],p[1],8,0,7);g.fillStyle="#D6A93A";g.fill();g.strokeStyle=fg;g.lineWidth=2;g.stroke()}}
+function loop(){try{draw();requestAnimationFrame(loop)}catch(e){console.error(e);tip.style.display="block";tip.style.left="12px";tip.style.top="48px";tip.textContent="3D view failed: "+e.message}}
+// ---- interaction
+function inPoly(p,x,y){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!=(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c}
+function hover(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+for(let i=hits.length-1;i>=0;i--)if(hits[i].polys.some(p=>inPoly(p,x,y))){tip.textContent=hits[i].b.info;tip.style.display="block";tip.style.left=Math.min(x+12,r.width-170)+"px";tip.style.top=(y+12)+"px";return}
+tip.style.display="none"}
+const ptr=new Map();let pd=0;
+cv.addEventListener("pointerdown",e=>{try{cv.setPointerCapture(e.pointerId)}catch(_){}ptr.set(e.pointerId,[e.clientX,e.clientY]);pd=0;hover(e)});
+cv.addEventListener("pointermove",e=>{const o=ptr.get(e.pointerId);if(!o){hover(e);return}tip.style.display="none";
+if(ptr.size==1){th-=(e.clientX-o[0])*.008;el=clamp(el+(e.clientY-o[1])*.006,.1,1.45)}
+ptr.set(e.pointerId,[e.clientX,e.clientY]);
+if(ptr.size==2){const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoom=clamp(zoom*d/pd,.5,2.4);pd=d}});
+const up=e=>{ptr.delete(e.pointerId);pd=0};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up);
+cv.addEventListener("pointerleave",()=>{tip.style.display="none"});
+cv.addEventListener("wheel",e=>{e.preventDefault();zoom=clamp(zoom*(e.deltaY>0?.92:1.08),.5,2.4)},{passive:false});
+// ---- controls
+const fm={scale:v=>(+v).toFixed(2)+"x",cut:v=>Math.round(v*100)+"%",eff:v=>Math.round(v*100)+"%",ovr:v=>"+"+Math.round(v*100)+"%",disc:v=>(v*100).toFixed(1)+"%"};
+function sync(){Object.keys(fm).forEach(k=>{$(k).value=st[k];$("o_"+k).textContent=fm[k](st[k])});$("hub").value=st.hub;$("cut").disabled=!st.hub}
+["scale","cut","eff","ovr","disc"].forEach(k=>$(k).addEventListener("input",e=>{st[k]=+e.target.value;$("o_"+k).textContent=fm[k](st[k]);layout()}));
+$("hub").addEventListener("change",e=>{st.hub=+e.target.value;$("cut").disabled=!st.hub;layout()});
+document.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{st.scale=+b.dataset.p;sync();layout()}));
+$("rst").addEventListener("click",()=>{st={...D};th=.6;el=.55;zoom=1;sync();layout()});
+function setView(v){view=v;$("v1").setAttribute("aria-pressed",v==1);$("v2").setAttribute("aria-pressed",v==2);B.forEach(b=>{b.cur[3]=0});layout()}
+$("v1").addEventListener("click",()=>setView(1));$("v2").addEventListener("click",()=>setView(2));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>setTimeout(layout,50));
+sync();size();layout();loop();
+</script></body></html>
